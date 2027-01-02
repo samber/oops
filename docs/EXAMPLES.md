@@ -206,26 +206,32 @@ func safeHandler(w http.ResponseWriter, r *http.Request) {
 
 ### Input Validation
 
+Go prints the panic message using `Error()`, which omits fields added with
+`With`. Log the recovered error with `%+v` to include those fields and the
+stack trace. Keep the callback limited to the assertions because `Recover`
+catches any panic inside it.
+
 ```go
+package main
+
+import (
+    "log"
+
+    "github.com/samber/oops"
+)
+
 func validateUser(userID int, email string) error {
-    // Assert user ID is positive
-    oops.Assert(userID > 0)
-    
-    oops.
-        With("email", email).
-        With("user_id", userID).
-        // Assert email is not empty
-        Assertf(email != "", "email cannot be empty").
-        // Assert email format (simplified)
-        Assertf(len(email) > 5 && len(email) < 100, "email length must be between 5 and 100 characters, got %d", len(email))
-    
-    return nil
+    check := oops.With("user_id", userID).With("email_length", len(email))
+    return oops.Recover(func() {
+        check.Assertf(userID > 0, "user ID must be positive").
+            Assertf(email != "", "email cannot be empty").
+            Assertf(len(email) > 5 && len(email) < 100, "invalid email length")
+    })
 }
 
-// Usage
 func main() {
     if err := validateUser(0, ""); err != nil {
-        fmt.Println("Validation failed:", err)
+        log.Printf("%+v", err)
     }
 }
 ```
