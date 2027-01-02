@@ -1,6 +1,6 @@
 module github.com/samber/oops
 
-go 1.21
+go 1.25.0
 
 // Test dependencies are removed on release
 
@@ -15,5 +15,5 @@ require (
 require (
 	go.opentelemetry.io/otel v1.29.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
-	golang.org/x/text v0.22.0 // indirect
+	golang.org/x/text v0.37.0 // indirect
 )
