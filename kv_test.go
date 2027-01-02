@@ -4,7 +4,9 @@ package oops
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"reflect"
+	"sync"
 	"testing"
 	"time"
 	"unsafe"
@@ -1063,4 +1065,62 @@ func TestSnapshot(t *testing.T) {
 			tt.run(is)
 		})
 	}
+}
+
+func TestLazyMapEvaluationDoesNotMutateNestedMaps(t *testing.T) {
+	t.Parallel()
+	is := assert.New(t)
+
+	deep := map[string]any{
+		"fn": func() int { return 7 },
+	}
+	nested := map[string]any{
+		"deep": deep,
+	}
+
+	base := With("nested", nested).
+		User("user-1", slog.Group("profile", "role", "admin")).
+		Tenant("tenant-1", slog.Group("billing", "plan", "pro"))
+
+	err1, ok := AsOops(base.New("err1"))
+	is.True(ok)
+	err2, ok := AsOops(base.New("err2"))
+	is.True(ok)
+
+	const goroutines = 16
+	const iterations = 50
+	var wg sync.WaitGroup
+	wg.Add(goroutines)
+
+	for i := 0; i < goroutines; i++ {
+		target := err1
+		if i%2 == 1 {
+			target = err2
+		}
+		go func(e OopsError) {
+			defer wg.Done()
+			for j := 0; j < iterations; j++ {
+				ctx := e.Context()
+				n, ok := ctx["nested"].(map[string]any)
+				is.True(ok)
+				d, ok := n["deep"].(map[string]any)
+				is.True(ok)
+				is.Equal(7, d["fn"])
+
+				_, userData := e.User()
+				is.Equal(map[string]any{"role": "admin"}, userData["profile"])
+
+				_, tenantData := e.Tenant()
+				is.Equal(map[string]any{"plan": "pro"}, tenantData["billing"])
+
+				_ = e.ToMap()
+			}
+		}(target)
+	}
+
+	wg.Wait()
+
+	// Original caller maps must not have been mutated in place.
+	_, stillFunc := deep["fn"].(func() int)
+	is.True(stillFunc, "deep nested map must preserve its original lazy func")
 }

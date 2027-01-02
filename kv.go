@@ -2,6 +2,7 @@ package oops
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
 	"time"
 
@@ -157,7 +158,7 @@ func lazyMapEvaluation(data map[string]any) map[string]any {
 	for key, value := range data {
 		switch v := value.(type) {
 		case map[string]any:
-			data[key] = lazyMapEvaluation(v)
+			data[key] = lazyMapEvaluation(maps.Clone(v))
 		default:
 			data[key] = lazyValueEvaluation(value)
 		}

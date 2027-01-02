@@ -7,9 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httputil"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -154,17 +156,17 @@ func (o OopsError) toLayer() *OopsErrorLayer {
 		Code:       o.code,
 		Duration:   o.duration,
 		Domain:     o.domain,
-		Tags:       o.tags,
-		Context:    dereferencePointers(lazyMapEvaluation(o.context)),
+		Tags:       slices.Clone(o.tags),
+		Context:    dereferencePointers(lazyMapEvaluation(maps.Clone(o.context))),
 		Trace:      o.trace,
 		Span:       o.span,
 		Hint:       o.hint,
 		Public:     o.public,
 		Owner:      o.owner,
 		UserID:     o.userID,
-		UserData:   dereferencePointers(lazyMapEvaluation(o.userData)),
+		UserData:   dereferencePointers(lazyMapEvaluation(maps.Clone(o.userData))),
 		TenantID:   o.tenantID,
-		TenantData: dereferencePointers(lazyMapEvaluation(o.tenantData)),
+		TenantData: dereferencePointers(lazyMapEvaluation(maps.Clone(o.tenantData))),
 	}
 	if !o.time.IsZero() {
 		layer.Time = o.time.In(Local)
