@@ -1,10 +1,7 @@
-go 1.26.0
+go 1.21
 
 use (
 	.
-
-	// benchmarks
-	./benchmarks
 
 	// examples
 	./examples/log
@@ -23,4 +20,7 @@ use (
 
 	// recovery middlewares
 	./recovery/gin
+
+	// benchmarks
+	./benchmarks
 )
