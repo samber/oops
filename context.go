@@ -68,3 +68,21 @@ func getBuilderFromContext(ctx context.Context) (OopsErrorBuilder, bool) {
 func WithBuilder(ctx context.Context, builder OopsErrorBuilder) context.Context {
 	return context.WithValue(ctx, contextKeyOops, builder)
 }
+
+// WithMergedBuilder stores a builder that applies the options from ctx first,
+// then the options from builder. It is useful when nested middleware needs to
+// add error context without replacing the fields set by its caller.
+//
+// Later options behave just as if they had been chained directly on the
+// original builder. Neither input builder nor ctx is modified.
+func WithMergedBuilder(ctx context.Context, builder OopsErrorBuilder) context.Context {
+	parent := FromContext(ctx)
+	return WithBuilder(ctx, OopsErrorBuilder{head: func(e *OopsError) {
+		if parent.head != nil {
+			parent.head(e)
+		}
+		if builder.head != nil {
+			builder.head(e)
+		}
+	}})
+}
